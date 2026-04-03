@@ -47,7 +47,7 @@ export default function TopToolbar() {
     return (
         <div 
             ref={menuRef}
-            className="absolute top-4 left-1/2 z-[2000] pointer-events-auto flex items-start gap-1 transition-transform duration-300 ease-in-out"
+            className="responsive-toolbar absolute top-4 left-1/2 z-[2000] pointer-events-auto flex items-start gap-1 transition-transform duration-300 ease-in-out"
             style={{ transform: 'translateX(calc(-50% + var(--sidebar-offset, 0px)))' }}
         >
             <div className="bg-white/90 backdrop-blur border border-zinc-200 p-1.5 rounded-full shadow-lg flex items-center gap-1 shadow-zinc-200/50">

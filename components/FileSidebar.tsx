@@ -154,6 +154,11 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
                     const currentFile = activeFileId ? fileList.find(f => f.id === activeFileId) : null;
                     const name = currentFile?.name || "Untitled Project";
 
+                    // Update memory array immediately so rapid switching returns the actively saved version 
+                    if (activeFileId && editor) {
+                        contentCacheRef.current[activeFileId] = editor.getSnapshot();
+                    }
+
                     const newId = await saveFile(activeFileId, name);
 
                     if (newId) {
@@ -325,10 +330,6 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
     };
 
     const handleDeleteProject = async (file: DriveFile) => {
-        if (!confirm(`Are you sure you want to permanently delete "${file.name.replace('.json', '')}" from Drive?`)) {
-            setMenuOpenId(null);
-            return;
-        }
         setMenuOpenId(null);
         try {
             await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}`, {
@@ -392,7 +393,7 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
     return (
         <div
             ref={sidebarRef}
-            className="absolute left-0 top-0 h-full bg-white/95 backdrop-blur border-r border-zinc-200 flex flex-col z-[3000] pointer-events-auto shadow-xl transition-all duration-75"
+            className="absolute left-0 top-0 h-full bg-white/95 backdrop-blur border-r border-zinc-200 flex flex-col z-[3000] pointer-events-auto shadow-xl transition-all duration-75 max-w-[100vw]"
             style={{ width: width }}
         >
 

@@ -11,15 +11,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 params: {
                     access_type: "offline",
                     response_type: "code",
-                    prompt: "consent", // Force consent to ensure refresh_token is returned
                     scope: "openid email profile https://www.googleapis.com/auth/drive.file"
                 }
             }
         }),
     ],
-    pages: {
-        signIn: '/login',
-    },
     callbacks: {
         async jwt({ token, account }) {
             // Initial sign in

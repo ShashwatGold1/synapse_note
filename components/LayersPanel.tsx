@@ -1,8 +1,8 @@
 "use client";
 
 import { useEditor, useValue, TLShapeId, TLShape, TLShapePartial } from 'tldraw';
-import { Layers, ChevronRight, ChevronDown, Eye, EyeOff, Lock, Unlock, Star, Ghost } from 'lucide-react';
-import { useState } from 'react';
+import { Layers, ChevronRight, ChevronDown, Eye, EyeOff, Lock, Unlock, Star, Ghost, Trash2 } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import clsx from 'clsx';
 
 // Tree node interface
@@ -18,6 +18,30 @@ export default function LayersPanel({ isSidebarOpen = true, sidebarWidth = 256 }
     // Track expanded groups
     const [expandedIds, setExpandedIds] = useState<Set<TLShapeId>>(new Set());
     const [isPanelOpen, setIsPanelOpen] = useState(true);
+
+    // Drag tracking states
+    const [draggingShapeId, setDraggingShapeId] = useState<string | null>(null);
+    const [hoveredShapeId, setHoveredShapeId] = useState<string | null>(null);
+
+    // Global pointer up listener to handle drops anywhere
+    useEffect(() => {
+        const handlePointerUp = () => {
+            if (draggingShapeId && hoveredShapeId && draggingShapeId !== hoveredShapeId) {
+                const draggedShape = editor.getShape(draggingShapeId as TLShapeId);
+                const targetShape = editor.getShape(hoveredShapeId as TLShapeId);
+                if (draggedShape && targetShape && draggedShape.parentId === targetShape.parentId) {
+                    editor.updateShapes([
+                        { id: draggedShape.id, type: draggedShape.type, index: targetShape.index },
+                        { id: targetShape.id, type: targetShape.type, index: draggedShape.index }
+                    ]);
+                }
+            }
+            setDraggingShapeId(null);
+            setHoveredShapeId(null);
+        };
+        window.addEventListener('pointerup', handlePointerUp);
+        return () => window.removeEventListener('pointerup', handlePointerUp);
+    }, [draggingShapeId, hoveredShapeId, editor]);
 
     const toggleExpand = (id: TLShapeId) => {
         const newSet = new Set(expandedIds);
@@ -78,12 +102,36 @@ export default function LayersPanel({ isSidebarOpen = true, sidebarWidth = 256 }
         // We consider it hidden if opacity is specifically 0
         const isHidden = shape.opacity === 0;
 
+        // Drag tracking values
+        const isDragOver = hoveredShapeId === shape.id;
+        const isBeingDragged = draggingShapeId === shape.id;
+
         return (
             <div key={shape.id}>
                 <div
+                    onPointerDown={(e) => {
+                        e.stopPropagation();
+                        try {
+                            // Release capture to allow pointerenter events to fire on sibling elements while dragging
+                            (e.target as Element).releasePointerCapture(e.pointerId);
+                        } catch (err) {}
+                        setDraggingShapeId(shape.id);
+                    }}
+                    onPointerEnter={() => {
+                        if (draggingShapeId && draggingShapeId !== shape.id) {
+                            setHoveredShapeId(shape.id);
+                        }
+                    }}
+                    onPointerLeave={() => {
+                        if (hoveredShapeId === shape.id) {
+                            setHoveredShapeId(null);
+                        }
+                    }}
                     className={clsx(
-                        "flex items-center gap-1 px-2 py-1.5 text-xs transition-colors group select-none",
-                        isSelected ? "bg-blue-50" : "hover:bg-zinc-50"
+                        "flex items-center gap-1 px-2 py-1.5 text-xs transition-all group select-none relative",
+                        isSelected ? "bg-blue-50" : "hover:bg-zinc-50",
+                        isDragOver && "bg-blue-100 ring-1 ring-blue-400 scale-[1.02] z-10 shadow-sm rounded-sm",
+                        isBeingDragged && "opacity-40"
                     )}
                     style={{ paddingLeft: `${depth * 12 + 8}px` }}
                     onClick={(e) => {
@@ -92,7 +140,7 @@ export default function LayersPanel({ isSidebarOpen = true, sidebarWidth = 256 }
                             const newSet = new Set(selectedShapeIds);
                             if (isSelected) newSet.delete(shape.id);
                             else newSet.add(shape.id);
-                            editor.setSelectedShapes(Array.from(newSet));
+                            editor.setSelectedShapes(Array.from(newSet) as TLShapeId[]);
                         } else {
                             editor.select(shape.id);
                         }
@@ -183,6 +231,18 @@ export default function LayersPanel({ isSidebarOpen = true, sidebarWidth = 256 }
                         >
                             {isHidden ? <EyeOff size={12} /> : <Eye size={12} />}
                         </button>
+
+                        {/* Delete Toggle */}
+                        <button
+                            title="Delete Layer"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                editor.deleteShape(shape.id);
+                            }}
+                            className="p-1 rounded hover:bg-red-50 text-zinc-400 hover:text-red-500 transition-colors"
+                        >
+                            <Trash2 size={12} />
+                        </button>
                     </div>
                 </div>
 
@@ -202,7 +262,7 @@ export default function LayersPanel({ isSidebarOpen = true, sidebarWidth = 256 }
     return (
         <div
             className={clsx(
-                "absolute top-16 bg-white/90 backdrop-blur border border-zinc-200 rounded-lg shadow-sm z-[2000] pointer-events-auto transition-all duration-300 ease-in-out flex flex-col",
+                "responsive-layers absolute top-16 bg-white/90 backdrop-blur border border-zinc-200 rounded-lg shadow-sm z-[2000] pointer-events-auto transition-all duration-300 ease-in-out flex flex-col",
                 isPanelOpen ? "w-64 max-h-[60vh] overflow-hidden" : "w-10 h-10 items-center justify-center cursor-pointer hover:bg-zinc-50"
             )}
             style={{ left: isSidebarOpen ? `${sidebarWidth + 16}px` : '1rem' }}

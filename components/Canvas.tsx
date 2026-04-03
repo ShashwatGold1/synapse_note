@@ -91,6 +91,8 @@ export default function Canvas({ className, roomId, isSidebarOpen = true }: { cl
                                 const snapshot = JSON.parse(saved);
                                 // @ts-ignore
                                 loadSnapshot(editor.store, cleanSnapshot(snapshot));
+                                // Erase it so future reloads naturally utilize the fresh IndexedDB autosaves natively
+                                localStorage.removeItem(persistenceKey);
                             }
                         } catch (e) {
                             console.error("Failed to load persistence snapshot", e);

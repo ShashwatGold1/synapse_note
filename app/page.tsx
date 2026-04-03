@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { signIn } from "next-auth/react";
 import { ArrowRight, PenTool, Users, Zap } from "lucide-react";
 
 export default function Home() {
@@ -30,13 +33,13 @@ export default function Home() {
         </div>
 
         <div className="flex flex-col md:flex-row items-center justify-center gap-4">
-          <Link
-            href="/room/demo"
+          <button
+            onClick={() => signIn("google", { callbackUrl: '/room/demo' })}
             className="group flex items-center justify-center gap-3 px-8 py-4 bg-primary text-primary-foreground rounded-xl text-lg font-semibold shadow-lg hover:shadow-primary/25 hover:-translate-y-0.5 transition-all w-full md:w-auto"
           >
             Start New Session
             <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
-          </Link>
+          </button>
           <button className="px-8 py-4 bg-card border border-border text-foreground rounded-xl text-lg font-medium hover:bg-muted transition-colors w-full md:w-auto">
             Join Existing Room
           </button>

@@ -124,3 +124,21 @@ body {
   border: none !important;
   box-shadow: none !important;
 }
+
+@media (max-width: 768px) {
+  .responsive-toolbar {
+    transform: translateX(-50%) !important;
+  }
+  .responsive-layers {
+    left: 1rem !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .responsive-toolbar {
+    transform: translateX(-50%) !important;
+  }
+  .responsive-layers {
+    left: 1rem !important;
+  }
+}

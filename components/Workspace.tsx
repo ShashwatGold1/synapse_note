@@ -1,6 +1,6 @@
 "use client";
 
-import { useSession } from "next-auth/react";
+import { useSession, signIn } from "next-auth/react";
 import { useState, useEffect } from "react";
 import Notebook from "./Notebook";
 import Canvas from "./Canvas";
@@ -18,16 +18,8 @@ export default function Workspace({ roomId }: { roomId: string }) {
         return () => window.removeEventListener('synapse:close-sidebar', handleClose);
     }, []);
 
-    if (!session) {
-        return (
-            <div className="flex items-center justify-center h-screen bg-zinc-50">
-                <p className="text-zinc-500">Sign in to access your workspace</p>
-            </div>
-        );
-    }
-
     return (
-        <div className="flex flex-col h-screen overflow-hidden">
+        <div className="flex flex-col h-screen overflow-hidden" data-cache-bust="true">
             {/* Main Content Area */}
             <div className="flex-1 flex overflow-hidden">
                 {/* Editor Split Pane */}
