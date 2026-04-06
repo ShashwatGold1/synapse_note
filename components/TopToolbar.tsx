@@ -45,50 +45,50 @@ export default function TopToolbar() {
     const toggleSnap = () => editor.user.updateUserPreferences({ isSnapMode: !isSnapMode });
 
     return (
-        <div 
+        <div
             ref={menuRef}
-            className="responsive-toolbar absolute top-4 left-1/2 z-[2000] pointer-events-auto flex items-start gap-1 transition-transform duration-300 ease-in-out"
+            className="responsive-toolbar absolute top-4 left-1/2 z-[2000] pointer-events-auto flex items-start gap-1 transition-transform duration-300 ease-in-out max-md:left-auto max-md:right-2 max-md:transform-none max-md:top-2"
             style={{ transform: 'translateX(calc(-50% + var(--sidebar-offset, 0px)))' }}
         >
-            <div className="bg-white/90 backdrop-blur border border-zinc-200 p-1.5 rounded-full shadow-lg flex items-center gap-1 shadow-zinc-200/50">
+            <div className="bg-white/90 backdrop-blur border border-zinc-200 p-1 md:p-1.5 rounded-full shadow-lg flex items-center gap-0.5 md:gap-1 shadow-zinc-200/50">
                 {/* History Controls */}
-                <div className="flex items-center gap-0.5 px-1 border-r border-zinc-200 mr-1">
+                <div className="flex items-center gap-0.5 px-0.5 md:px-1 border-r border-zinc-200 mr-0.5 md:mr-1">
                     <button
                         onClick={() => editor.undo()}
                         disabled={!canUndo}
-                        className="p-2 rounded-full hover:bg-zinc-100 disabled:opacity-30 disabled:hover:bg-transparent text-zinc-700 transition-colors"
+                        className="p-2 rounded-full hover:bg-zinc-100 active:bg-zinc-200 disabled:opacity-30 disabled:hover:bg-transparent text-zinc-700 transition-colors"
                         title="Undo"
                     >
-                        <Undo2 size={18} />
+                        <Undo2 size={16} className="md:w-[18px] md:h-[18px]" />
                     </button>
                     <button
                         onClick={() => editor.redo()}
                         disabled={!canRedo}
-                        className="p-2 rounded-full hover:bg-zinc-100 disabled:opacity-30 disabled:hover:bg-transparent text-zinc-700 transition-colors"
+                        className="p-2 rounded-full hover:bg-zinc-100 active:bg-zinc-200 disabled:opacity-30 disabled:hover:bg-transparent text-zinc-700 transition-colors"
                         title="Redo"
                     >
-                        <Redo2 size={18} />
+                        <Redo2 size={16} className="md:w-[18px] md:h-[18px]" />
                     </button>
                 </div>
 
                 {/* More Menu Trigger */}
-                <div className="flex items-center gap-0.5 px-1 ml-1 relative">
+                <div className="flex items-center gap-0.5 px-0.5 md:px-1 ml-0.5 md:ml-1 relative">
                     <button
                         onClick={() => setIsMenuOpen(!isMenuOpen)}
                         className={clsx(
                             "p-2 rounded-full transition-colors",
-                            isMenuOpen ? "bg-zinc-100 text-zinc-900" : "hover:bg-zinc-100 text-zinc-700"
+                            isMenuOpen ? "bg-zinc-100 text-zinc-900" : "hover:bg-zinc-100 active:bg-zinc-200 text-zinc-700"
                         )}
                         title="Menu"
                     >
-                        <MoreHorizontal size={18} />
+                        <MoreHorizontal size={16} className="md:w-[18px] md:h-[18px]" />
                     </button>
                 </div>
             </div>
 
             {/* Enhanced Dropdown Menu */}
             {isMenuOpen && (
-                <div className="absolute top-full right-0 mt-2 w-56 bg-white border border-zinc-200 rounded-lg shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col items-stretch text-xs">
+                <div className="absolute top-full right-0 mt-2 w-48 md:w-56 bg-white border border-zinc-200 rounded-lg shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col items-stretch text-xs">
 
                     {/* Section: Preferences */}
                     <div className="p-1 border-b border-zinc-100">

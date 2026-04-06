@@ -1,7 +1,7 @@
 "use client";
 
-import { useSession } from "next-auth/react";
-import { Copy, File, FileJson, Loader2, Plus, RefreshCw, FolderOpen, HardDrive, Trash2, StickyNote, ChevronRight, ChevronDown, Folder, Cloud, MoreVertical, Edit2, Copy as DuplicateIcon, PanelLeftClose, Share2 } from "lucide-react";
+import { useSession, signIn } from "next-auth/react";
+import { Loader2, Plus, RefreshCw, FolderOpen, HardDrive, Trash2, StickyNote, ChevronRight, ChevronDown, Folder, MoreVertical, Edit2, Copy as DuplicateIcon, PanelLeftClose, Share2, LogIn } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import GoogleDriveLoadButton from "./GoogleDriveLoadButton";
 import { useEditor, useValue, PageRecordType } from "tldraw";
@@ -30,7 +30,7 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
     const editor = useEditor();
 
     // Use Drive Sync Hook
-    const { saveFile, isSaving } = useDriveSync({ session, roomId, editor });
+    const { saveFile, isSaving, tokenExpired } = useDriveSync({ session, roomId, editor });
 
     // Track active page reactively
     const currentPageId = useValue('currentPageId', () => {
@@ -86,6 +86,7 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
 
     // Resizing State
     const [isResizing, setIsResizing] = useState(false);
+    const [isMobileViewport, setIsMobileViewport] = useState(false);
     const sidebarRef = useRef<HTMLDivElement>(null);
 
     // Initial load
@@ -94,6 +95,16 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
             const stored = localStorage.getItem('synapse-active-file-id');
             if (stored) setActiveFileId(stored);
         }
+    }, []);
+
+    useEffect(() => {
+        const updateViewportMode = () => {
+            setIsMobileViewport(window.innerWidth < 768);
+        };
+
+        updateViewportMode();
+        window.addEventListener('resize', updateViewportMode);
+        return () => window.removeEventListener('resize', updateViewportMode);
     }, []);
 
     useEffect(() => {
@@ -112,7 +123,7 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
 
     // Resize Handler
     useEffect(() => {
-        if (!isResizing || !setWidth) return;
+        if (!isResizing || !setWidth || isMobileViewport) return;
 
         const handleMouseMove = (e: MouseEvent) => {
             const newWidth = Math.max(200, Math.min(600, e.clientX));
@@ -129,7 +140,7 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
             window.removeEventListener('mousemove', handleMouseMove);
             window.removeEventListener('mouseup', handleMouseUp);
         };
-    }, [isResizing, setWidth]);
+    }, [isResizing, setWidth, isMobileViewport]);
 
     // Auto-Save / Dirty Listener
     useEffect(() => {
@@ -137,6 +148,8 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
 
         const unsubscribe = editor.store.listen((entry) => {
             if (suppressionRef.current) return;
+
+            if (tokenExpired) return;
 
             const hasContentChange = Object.values(entry.changes).some(records => {
                 return Object.values(records as any).some((r: any) =>
@@ -176,7 +189,7 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
             unsubscribe();
             if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
         };
-    }, [editor, activeFileId, fileList, saveFile]);
+    }, [editor, activeFileId, fileList, saveFile, tokenExpired]);
 
     const fetchFiles = async () => {
         if (!session?.accessToken) return;
@@ -379,12 +392,14 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
         }
     };
 
+    const effectiveWidth = isMobileViewport ? '100vw' : `${width}px`;
+
     if (!isOpen) return null;
 
     if (!session) return (
         <div
-            className="absolute left-0 top-0 h-full bg-white/95 backdrop-blur border-r border-zinc-200 flex flex-col items-center justify-center p-4 text-center z-[3000]"
-            style={{ width: width }}
+            className="absolute left-0 top-0 h-full bg-white/95 backdrop-blur border-r border-zinc-200 flex flex-col items-center justify-center p-4 text-center z-[3000] max-md:!w-full"
+            style={{ width: effectiveWidth }}
         >
             <p className="text-sm text-zinc-500 mb-2">Sign in to access your projects</p>
         </div>
@@ -393,8 +408,8 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
     return (
         <div
             ref={sidebarRef}
-            className="absolute left-0 top-0 h-full bg-white/95 backdrop-blur border-r border-zinc-200 flex flex-col z-[3000] pointer-events-auto shadow-xl transition-all duration-75 max-w-[100vw]"
-            style={{ width: width }}
+            className="absolute left-0 top-0 h-full bg-white/95 backdrop-blur border-r border-zinc-200 flex flex-col z-[3000] pointer-events-auto shadow-xl transition-all duration-75 max-md:!w-full"
+            style={{ width: effectiveWidth }}
         >
 
             {/* Main App Header (Moved from Workspace) */}
@@ -403,10 +418,10 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
                     <h1 className="font-semibold text-zinc-900 tracking-tight text-sm">Synapse Note</h1>
                     <button
                         onClick={() => window.dispatchEvent(new Event('synapse:close-sidebar'))}
-                        className="p-1 hover:bg-zinc-100 rounded-md text-zinc-500 transition-colors"
+                        className="p-2 md:p-1 hover:bg-zinc-100 active:bg-zinc-200 rounded-md text-zinc-500 transition-colors touch-manipulation"
                         title="Close Sidebar"
                     >
-                        <PanelLeftClose size={16} />
+                        <PanelLeftClose size={18} className="md:w-4 md:h-4" />
                     </button>
                 </div>
                 <div className="flex items-center gap-2">
@@ -581,9 +596,22 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
 
             {/* Resize Handle */}
             <div
-                className="absolute top-0 right-0 w-1 h-full cursor-ew-resize hover:bg-blue-400 transition-colors z-[3001]"
+                className="absolute top-0 right-0 w-1 h-full cursor-ew-resize hover:bg-blue-400 transition-colors z-[3001] max-md:hidden"
                 onMouseDown={() => setIsResizing(true)}
             />
+
+            {/* Token Expired Banner */}
+            {tokenExpired && (
+                <div className="p-2 border-t border-amber-200 bg-amber-50 text-center">
+                    <p className="text-[11px] text-amber-700 mb-1.5">Session expired. Auto-save paused.</p>
+                    <button
+                        onClick={() => signIn("google")}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-600 text-white text-[11px] font-medium rounded-md hover:bg-amber-700 transition-colors"
+                    >
+                        <LogIn size={12} /> Sign in again
+                    </button>
+                </div>
+            )}
 
             {/* Footer */}
             <div className="p-2 border-t border-zinc-100 text-[10px] text-zinc-400 text-center flex items-center justify-center gap-1 bg-zinc-50">
@@ -592,3 +620,4 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
         </div>
     );
 }
+

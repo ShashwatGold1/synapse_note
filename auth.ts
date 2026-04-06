@@ -10,12 +10,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             authorization: {
                 params: {
                     access_type: "offline",
+                    prompt: "consent",
                     response_type: "code",
                     scope: "openid email profile https://www.googleapis.com/auth/drive.file"
                 }
             }
         }),
     ],
+    pages: {
+        error: "/auth/error",
+    },
     callbacks: {
         async jwt({ token, account }) {
             // Initial sign in
@@ -48,21 +52,22 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
 async function refreshAccessToken(token: any) {
     try {
-        const url =
-            "https://oauth2.googleapis.com/token?" +
-            new URLSearchParams({
+        const controller = new AbortController()
+        const timeout = setTimeout(() => controller.abort(), 5000)
+
+        const response = await fetch("https://oauth2.googleapis.com/token", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded",
+            },
+            body: new URLSearchParams({
                 client_id: process.env.GOOGLE_CLIENT_ID!,
                 client_secret: process.env.GOOGLE_CLIENT_SECRET!,
                 grant_type: "refresh_token",
                 refresh_token: token.refresh_token,
-            })
-
-        const response = await fetch(url, {
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded",
-            },
-            method: "POST",
-        })
+            }),
+            signal: controller.signal,
+        }).finally(() => clearTimeout(timeout))
 
         const refreshedTokens = await response.json()
 

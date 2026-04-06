@@ -3,6 +3,7 @@
 import { useEditor, useValue, TLShapeId, TLShape, TLShapePartial } from 'tldraw';
 import { Layers, ChevronRight, ChevronDown, Eye, EyeOff, Lock, Unlock, Star, Ghost, Trash2 } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 
 // Tree node interface
@@ -18,6 +19,52 @@ export default function LayersPanel({ isSidebarOpen = true, sidebarWidth = 256 }
     // Track expanded groups
     const [expandedIds, setExpandedIds] = useState<Set<TLShapeId>>(new Set());
     const [isPanelOpen, setIsPanelOpen] = useState(true);
+    const [isMobile, setIsMobile] = useState(false);
+    const [portalTarget, setPortalTarget] = useState<HTMLElement | null>(null);
+
+    useEffect(() => {
+        const check = () => setIsMobile(window.innerWidth < 768);
+        check();
+        window.addEventListener('resize', check);
+        return () => window.removeEventListener('resize', check);
+    }, []);
+
+    useEffect(() => {
+        if (window.innerWidth < 768) setIsPanelOpen(false);
+    }, []);
+
+    // On mobile, find tldraw's toolbar and inject a container for our layers button
+    useEffect(() => {
+        if (!isMobile) {
+            setPortalTarget(null);
+            return;
+        }
+
+        const findToolbar = () => {
+            const stylePanel = document.querySelector('.tlui-main-toolbar__mobile-style-panel');
+            if (stylePanel && stylePanel.parentElement) {
+                // Check if we already injected our container
+                let container = document.getElementById('synapse-layers-portal');
+                if (!container) {
+                    container = document.createElement('div');
+                    container.id = 'synapse-layers-portal';
+                    container.style.alignSelf = 'flex-end';
+                    stylePanel.parentElement.insertBefore(container, stylePanel);
+                }
+                setPortalTarget(container);
+                return true;
+            }
+            return false;
+        };
+
+        // Try immediately, then poll briefly (tldraw may not have rendered yet)
+        if (!findToolbar()) {
+            const interval = setInterval(() => {
+                if (findToolbar()) clearInterval(interval);
+            }, 200);
+            return () => clearInterval(interval);
+        }
+    }, [isMobile]);
 
     // Drag tracking states
     const [draggingShapeId, setDraggingShapeId] = useState<string | null>(null);
@@ -256,14 +303,81 @@ export default function LayersPanel({ isSidebarOpen = true, sidebarWidth = 256 }
         );
     };
 
-    // Dynamic positioning based on sidebar state
-    // When sidebar is OPEN, panel sits at sidebarWidth + margin
-    // When sidebar is CLOSED, panel sits at 1rem (16px)
+    // Mobile: layers button injected into tldraw's toolbar via portal (side by side with style button)
+    // When expanded on mobile, show a floating panel above the toolbar
+    if (isMobile) {
+        const mobileButton = (
+            <button
+                onClick={() => setIsPanelOpen(!isPanelOpen)}
+                title="Layers"
+                style={{
+                    width: 40,
+                    height: 40,
+                    minWidth: 40,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    borderRadius: 7,
+                    border: 'none',
+                    background: isPanelOpen ? 'rgba(0,0,0,0.08)' : 'transparent',
+                    color: isPanelOpen ? '#1a1a1a' : '#666',
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                    transition: 'background 0.1s, color 0.1s',
+                }}
+                onPointerEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.06)'; }}
+                onPointerLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = isPanelOpen ? 'rgba(0,0,0,0.08)' : 'transparent'; }}
+                onPointerDown={e => { (e.currentTarget as HTMLButtonElement).style.background = 'rgba(0,0,0,0.12)'; }}
+            >
+                <Layers size={18} />
+            </button>
+        );
+
+        return (
+            <>
+                {/* Layers button inside tldraw toolbar */}
+                {portalTarget && createPortal(mobileButton, portalTarget)}
+
+                {/* Expanded layers panel floating above toolbar */}
+                {isPanelOpen && (
+                    <div
+                        className="fixed bottom-20 left-2 right-2 bg-white/95 backdrop-blur border border-zinc-200 rounded-lg shadow-xl z-[3000] pointer-events-auto flex flex-col max-h-[45vh] overflow-hidden"
+                    >
+                        <div className="p-3 flex-none border-b border-zinc-100 font-medium text-xs text-zinc-500 uppercase flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <Layers size={14} /> Layers
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <span className="bg-zinc-100 px-1.5 py-0.5 rounded text-[10px]">{shapeTree.length} items</span>
+                                <button
+                                    onClick={() => setIsPanelOpen(false)}
+                                    className="p-1 hover:bg-zinc-200 rounded text-zinc-500 transition-colors"
+                                >
+                                    <ChevronDown size={14} />
+                                </button>
+                            </div>
+                        </div>
+                        <div className="flex-1 overflow-y-auto p-1 space-y-0.5">
+                            {shapeTree.length === 0 ? (
+                                <div className="p-4 text-center text-xs text-zinc-400">Canvas is empty</div>
+                            ) : (
+                                shapeTree.map(node => renderNode(node))
+                            )}
+                        </div>
+                    </div>
+                )}
+            </>
+        );
+    }
+
+    // Desktop: positioned relative to sidebar
     return (
         <div
             className={clsx(
                 "responsive-layers absolute top-16 bg-white/90 backdrop-blur border border-zinc-200 rounded-lg shadow-sm z-[2000] pointer-events-auto transition-all duration-300 ease-in-out flex flex-col",
-                isPanelOpen ? "w-64 max-h-[60vh] overflow-hidden" : "w-10 h-10 items-center justify-center cursor-pointer hover:bg-zinc-50"
+                isPanelOpen
+                    ? "w-64 max-h-[60vh] overflow-hidden"
+                    : "w-10 h-10 items-center justify-center cursor-pointer hover:bg-zinc-50"
             )}
             style={{ left: isSidebarOpen ? `${sidebarWidth + 16}px` : '1rem' }}
             onClick={() => !isPanelOpen && setIsPanelOpen(true)}

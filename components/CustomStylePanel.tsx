@@ -9,7 +9,7 @@ export default function CustomStylePanel() {
     const [isOpen, setIsOpen] = useState(true);
 
     return (
-        <div 
+        <div
             className="synapse-style-panel-override absolute right-4 top-16 z-[2000] pointer-events-auto"
         >
             <div

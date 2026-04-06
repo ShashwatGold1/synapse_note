@@ -11,20 +11,66 @@ import SelectionMenu from './SelectionMenu';
 import FileSidebar from './FileSidebar';
 import TopToolbar from './TopToolbar';
 import CustomStylePanel from './CustomStylePanel';
+import TextFormatBar from './text-format/TextFormatBar';
+import { extendedTipTapExtensions } from './text-format/extensions';
+import { applyAllBgs } from './text-format/shapeBg';
 
 const Tldraw = dynamic(async () => (await import('tldraw')).Tldraw, {
     ssr: false,
     loading: () => <div className="w-full h-full flex items-center justify-center text-muted-foreground">Loading Canvas...</div>
 });
 
-// Wrapper to handle theme syncing and persistence
+// Stable outside the component so Tldraw never sees a new reference
+const TEXT_OPTIONS = { tipTapConfig: { extensions: extendedTipTapExtensions } };
+
+const COMPONENTS_DESKTOP = {
+    PageMenu: null,
+    MainMenu: null,
+    HelpMenu: null,
+    NavigationPanel: null,
+    DebugPanel: null,
+    Minimap: null,
+    SharePanel: null,
+    QuickActions: null,
+    ZoomMenu: null,
+    MenuPanel: null,
+    HelperButtons: null,
+    ActionsMenu: null,
+    KeyboardShortcutsDialog: null,
+    StylePanel: CustomStylePanel,
+    RichTextToolbar: TextFormatBar,
+} as const;
+
+const COMPONENTS_MOBILE = {
+    PageMenu: null,
+    MainMenu: null,
+    HelpMenu: null,
+    NavigationPanel: null,
+    DebugPanel: null,
+    Minimap: null,
+    SharePanel: null,
+    QuickActions: null,
+    ZoomMenu: null,
+    MenuPanel: null,
+    HelperButtons: null,
+    ActionsMenu: null,
+    KeyboardShortcutsDialog: null,
+    RichTextToolbar: TextFormatBar,
+} as const;
+
 export default function Canvas({ className, roomId, isSidebarOpen = true }: { className?: string, roomId?: string, isSidebarOpen?: boolean }) {
-    // Use roomId for persistence key to allow different saves per room
     const persistenceKey = `synapse-${roomId || 'demo'}`;
     const [editor, setEditor] = useState<any>(null);
     const [sidebarWidth, setSidebarWidth] = useState(256);
+    const [isMobileViewport, setIsMobileViewport] = useState(false);
 
-    // Manual sync on flush
+    useEffect(() => {
+        const update = () => setIsMobileViewport(window.innerWidth < 768);
+        update();
+        window.addEventListener('resize', update);
+        return () => window.removeEventListener('resize', update);
+    }, []);
+
     useEffect(() => {
         const handleFlush = () => {
             if (editor) {
@@ -33,46 +79,31 @@ export default function Canvas({ className, roomId, isSidebarOpen = true }: { cl
                 localStorage.setItem(persistenceKey, JSON.stringify(snapshot));
             }
         };
-
         window.addEventListener('synapse:flush', handleFlush);
         return () => window.removeEventListener('synapse:flush', handleFlush);
     }, [editor, persistenceKey]);
 
+    const components = isMobileViewport ? COMPONENTS_MOBILE : COMPONENTS_DESKTOP;
+
     return (
-        <div 
-            className={className} 
-            style={{ 
-                width: '100%', 
-                height: '100%', 
+        <div
+            className={className}
+            style={{
+                width: '100%',
+                height: '100%',
                 position: 'relative',
-                '--sidebar-offset': isSidebarOpen ? `${sidebarWidth / 2}px` : '0px'
+                '--sidebar-offset': isSidebarOpen && !isMobileViewport ? `${sidebarWidth / 2}px` : '0px'
             } as React.CSSProperties}
         >
             <div className="absolute inset-0">
                 <Tldraw
                     persistenceKey={persistenceKey}
-                    // Hide Default UI Elements
-                    components={{
-                        // Toolbar is visible (restored) implies we don't null it here
-                        PageMenu: null,
-                        MainMenu: null,
-                        HelpMenu: null,
-                        NavigationPanel: null,
-                        DebugPanel: null,
-                        Minimap: null,
-                        SharePanel: null,
-                        QuickActions: null,
-                        ZoomMenu: null,
-                        MenuPanel: null,
-                        HelperButtons: null,
-                        ActionsMenu: null,
-                        KeyboardShortcutsDialog: null,
-                        StylePanel: CustomStylePanel
-                    }}
+                    textOptions={TEXT_OPTIONS}
+                    components={components}
                     onMount={(editor) => {
                         setEditor(editor);
+                        applyAllBgs();
 
-                        // Dynamic zoom thickness observer
                         editor.store.listen((entry) => {
                             if (Object.keys(entry.changes.updated).some(k => k.startsWith('camera'))) {
                                 const zoom = editor.getZoomLevel();
@@ -83,15 +114,12 @@ export default function Canvas({ className, roomId, isSidebarOpen = true }: { cl
                             }
                         });
 
-                        // Force load from localStorage to ensure Drive files are rendered
-                        // This overrides Tldraw's default IDB cache if we just restored from a file
                         try {
                             const saved = localStorage.getItem(persistenceKey);
                             if (saved) {
                                 const snapshot = JSON.parse(saved);
                                 // @ts-ignore
                                 loadSnapshot(editor.store, cleanSnapshot(snapshot));
-                                // Erase it so future reloads naturally utilize the fresh IndexedDB autosaves natively
                                 localStorage.removeItem(persistenceKey);
                             }
                         } catch (e) {

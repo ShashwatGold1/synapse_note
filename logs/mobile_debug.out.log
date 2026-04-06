@@ -1,0 +1,10 @@
+
+> synapse_note@0.1.0 dev
+> next dev -H localhost
+
+▲ Next.js 16.2.1 (Turbopack)
+- Local:         http://localhost:3001
+- Network:       http://localhost:3001
+- Environments: .env.local
+✓ Ready in 575ms
+[?25h

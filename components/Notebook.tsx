@@ -71,7 +71,7 @@ export default function Notebook({ className, roomId }: { className?: string, ro
   }, [editor, initialContent]);
 
   return (
-    <div className={clsx("flex flex-col h-full bg-card border-r border-border", className)}>
+    <div className={clsx("flex flex-col h-full bg-card border-r border-border overflow-y-auto", className)}>
       <EditorContent editor={editor} />
     </div>
   );

@@ -10,9 +10,14 @@ interface UseDriveSyncProps {
 export function useDriveSync({ session, roomId, editor }: UseDriveSyncProps) {
     const [isSaving, setIsSaving] = useState(false);
     const [lastSaved, setLastSaved] = useState<Date | null>(null);
+    const [tokenExpired, setTokenExpired] = useState(false);
 
     const saveFile = useCallback(async (fileId: string | null, fileName: string) => {
         if (!session?.accessToken || !editor) return null;
+        if (session.error === "RefreshAccessTokenError") {
+            setTokenExpired(true);
+            return null;
+        }
         setIsSaving(true);
 
         try {
@@ -49,7 +54,10 @@ export function useDriveSync({ session, roomId, editor }: UseDriveSyncProps) {
                     body: fileContent
                 });
 
-                if (!updateRes.ok) throw new Error("Update failed");
+                if (!updateRes.ok) {
+                    const errBody = await updateRes.text().catch(() => "");
+                    throw new Error(`Update failed (${updateRes.status}): ${errBody}`);
+                }
 
             } else {
                 // 2b. Create New File (POST)
@@ -108,6 +116,7 @@ export function useDriveSync({ session, roomId, editor }: UseDriveSyncProps) {
     return {
         saveFile,
         isSaving,
-        lastSaved
+        lastSaved,
+        tokenExpired
     };
 }
