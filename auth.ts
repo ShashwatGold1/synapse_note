@@ -22,9 +22,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     },
     callbacks: {
         async jwt({ token, account }) {
-            // Initial sign in
+            // Initial sign in - preserve sub/name/email from existing token
             if (account) {
                 return {
+                    ...token,
                     accessToken: account.access_token,
                     expires_at: Math.floor(Date.now() / 1000 + (account.expires_in as number)),
                     refresh_token: account.refresh_token,

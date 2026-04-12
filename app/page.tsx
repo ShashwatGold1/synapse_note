@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { signIn } from "next-auth/react";
+import { useSession } from "next-auth/react";
 import { ArrowRight, PenTool, Users, Zap } from "lucide-react";
 
 export default function Home() {
+  const { data: session, status } = useSession();
+
   return (
     <main className="min-h-screen bg-background text-foreground flex flex-col justify-center items-center px-4 py-8 relative overflow-clip">
 
@@ -33,13 +36,23 @@ export default function Home() {
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-          <button
-            onClick={() => signIn("google", { callbackUrl: '/room/demo' })}
-            className="group flex items-center justify-center gap-3 px-6 py-3.5 md:px-8 md:py-4 bg-primary text-primary-foreground rounded-xl text-base md:text-lg font-semibold shadow-lg hover:shadow-primary/25 hover:-translate-y-0.5 active:scale-95 transition-all w-full sm:w-auto touch-manipulation"
-          >
-            Start New Session
-            <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
-          </button>
+          {status === "authenticated" ? (
+            <Link
+              href="/room/demo"
+              className="group flex items-center justify-center gap-3 px-6 py-3.5 md:px-8 md:py-4 bg-primary text-primary-foreground rounded-xl text-base md:text-lg font-semibold shadow-lg hover:shadow-primary/25 hover:-translate-y-0.5 active:scale-95 transition-all w-full sm:w-auto touch-manipulation"
+            >
+              Continue to Workspace
+              <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+            </Link>
+          ) : (
+            <button
+              onClick={() => signIn("google", { callbackUrl: '/room/demo' }).catch(() => {})}
+              className="group flex items-center justify-center gap-3 px-6 py-3.5 md:px-8 md:py-4 bg-primary text-primary-foreground rounded-xl text-base md:text-lg font-semibold shadow-lg hover:shadow-primary/25 hover:-translate-y-0.5 active:scale-95 transition-all w-full sm:w-auto touch-manipulation"
+            >
+              Start New Session
+              <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+            </button>
+          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 md:gap-6 pt-6 md:pt-12 text-left">

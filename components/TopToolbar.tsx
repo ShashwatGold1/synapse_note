@@ -1,12 +1,13 @@
 "use client";
 
-import { useEditor, useValue } from "tldraw";
+import { useEditor, useValue, createShapeId } from "tldraw";
 import {
     MousePointer2, Hand, Pencil, Type, Square, Undo2, Redo2, MoreHorizontal,
-    Moon, Sun, Grid, Magnet, ZoomIn, ZoomOut, Maximize, Scan, Copy, Trash2, CheckSquare, Layers
+    Moon, Sun, Grid, Magnet, ZoomIn, ZoomOut, Maximize, Scan, Copy, Trash2, CheckSquare, Network
 } from "lucide-react";
 import clsx from "clsx";
 import { useState, useRef, useEffect } from "react";
+import { DEFAULT_MINDMAP, computeLayout, layoutBounds } from "./MindMapShape";
 
 export default function TopToolbar() {
     const editor = useEditor();
@@ -44,6 +45,24 @@ export default function TopToolbar() {
     const toggleGrid = () => editor.updateInstanceState({ isGridMode: !isGridMode });
     const toggleSnap = () => editor.user.updateUserPreferences({ isSnapMode: !isSnapMode });
 
+    const insertMindMap = () => {
+        const flat = computeLayout(DEFAULT_MINDMAP, 'h');
+        const { w, h } = layoutBounds(flat);
+        const vp = editor.getViewportScreenCenter();
+        const pt = editor.screenToPage(vp);
+        const id = createShapeId();
+        editor.createShape({
+            id,
+            type: 'mindmap',
+            x: pt.x - w / 2,
+            y: pt.y - h / 2,
+            props: { w, h, data: JSON.stringify(DEFAULT_MINDMAP), bg: 'transparent', dir: 'h' },
+        });
+        editor.setCurrentTool('select');
+        editor.select(id);
+        setIsMenuOpen(false);
+    };
+
     return (
         <div
             ref={menuRef}
@@ -68,6 +87,18 @@ export default function TopToolbar() {
                         title="Redo"
                     >
                         <Redo2 size={16} className="md:w-[18px] md:h-[18px]" />
+                    </button>
+                </div>
+
+                {/* Mind Map Insert */}
+                <div className="flex items-center px-0.5 md:px-1 border-r border-zinc-200 mr-0.5 md:mr-1">
+                    <button
+                        onClick={insertMindMap}
+                        className="p-2 rounded-full hover:bg-zinc-100 active:bg-zinc-200 text-zinc-700 transition-colors flex items-center gap-1"
+                        title="Insert Mind Map"
+                    >
+                        <Network size={16} className="md:w-[18px] md:h-[18px]" />
+                        <span className="text-xs font-medium hidden md:inline pr-0.5">Mind Map</span>
                     </button>
                 </div>
 

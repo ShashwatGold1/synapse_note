@@ -14,6 +14,7 @@ import CustomStylePanel from './CustomStylePanel';
 import TextFormatBar from './text-format/TextFormatBar';
 import { extendedTipTapExtensions } from './text-format/extensions';
 import { applyAllBgs } from './text-format/shapeBg';
+import { MindMapShapeUtil } from './MindMapShape';
 
 const Tldraw = dynamic(async () => (await import('tldraw')).Tldraw, {
     ssr: false,
@@ -22,6 +23,7 @@ const Tldraw = dynamic(async () => (await import('tldraw')).Tldraw, {
 
 // Stable outside the component so Tldraw never sees a new reference
 const TEXT_OPTIONS = { tipTapConfig: { extensions: extendedTipTapExtensions } };
+const SHAPE_UTILS = [MindMapShapeUtil];
 
 const COMPONENTS_DESKTOP = {
     PageMenu: null,
@@ -98,6 +100,7 @@ export default function Canvas({ className, roomId, isSidebarOpen = true }: { cl
             <div className="absolute inset-0">
                 <Tldraw
                     persistenceKey={persistenceKey}
+                    shapeUtils={SHAPE_UTILS}
                     textOptions={TEXT_OPTIONS}
                     components={components}
                     onMount={(editor) => {

@@ -1,7 +1,7 @@
 "use client";
 
-import { useSession, signIn } from "next-auth/react";
-import { Loader2, Plus, RefreshCw, FolderOpen, HardDrive, Trash2, StickyNote, ChevronRight, ChevronDown, Folder, MoreVertical, Edit2, Copy as DuplicateIcon, PanelLeftClose, Share2, LogIn } from "lucide-react";
+import { useSession, signIn, signOut } from "next-auth/react";
+import { Loader2, Plus, RefreshCw, FolderOpen, HardDrive, Trash2, StickyNote, ChevronRight, ChevronDown, Folder, MoreVertical, Edit2, Copy as DuplicateIcon, PanelLeftClose, Share2, LogIn, LogOut } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import GoogleDriveLoadButton from "./GoogleDriveLoadButton";
 import { useEditor, useValue, PageRecordType } from "tldraw";
@@ -401,7 +401,13 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
             className="absolute left-0 top-0 h-full bg-white/95 backdrop-blur border-r border-zinc-200 flex flex-col items-center justify-center p-4 text-center z-[3000] max-md:!w-full"
             style={{ width: effectiveWidth }}
         >
-            <p className="text-sm text-zinc-500 mb-2">Sign in to access your projects</p>
+            <p className="text-sm text-zinc-500 mb-3">Sign in to access your projects</p>
+            <button
+                onClick={() => signIn("google").catch(() => {})}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-xs font-medium rounded-md hover:bg-blue-700 transition-colors"
+            >
+                <LogIn size={14} /> Sign in with Google
+            </button>
         </div>
     );
 
@@ -605,7 +611,7 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
                 <div className="p-2 border-t border-amber-200 bg-amber-50 text-center">
                     <p className="text-[11px] text-amber-700 mb-1.5">Session expired. Auto-save paused.</p>
                     <button
-                        onClick={() => signIn("google")}
+                        onClick={() => signIn("google").catch(() => {})}
                         className="inline-flex items-center gap-1.5 px-3 py-1 bg-amber-600 text-white text-[11px] font-medium rounded-md hover:bg-amber-700 transition-colors"
                     >
                         <LogIn size={12} /> Sign in again
@@ -614,8 +620,23 @@ export default function FileSidebar({ roomId, isOpen = true, onLoadStart, onLoad
             )}
 
             {/* Footer */}
-            <div className="p-2 border-t border-zinc-100 text-[10px] text-zinc-400 text-center flex items-center justify-center gap-1 bg-zinc-50">
-                <HardDrive size={10} /> {session ? "Connected to Drive" : "Local Mode"}
+            <div className="p-2 border-t border-zinc-100 bg-zinc-50 flex flex-col gap-1.5">
+                <div className="text-[10px] text-zinc-400 text-center flex items-center justify-center gap-1">
+                    <HardDrive size={10} /> Connected to Drive
+                </div>
+                <div className="flex items-center gap-2 px-1">
+                    {session?.user?.image && (
+                        <img src={session.user.image} alt="avatar" className="w-5 h-5 rounded-full flex-shrink-0" />
+                    )}
+                    <span className="text-[11px] text-zinc-500 truncate flex-1 min-w-0">{session?.user?.email}</span>
+                    <button
+                        onClick={() => signOut({ callbackUrl: '/' })}
+                        className="flex items-center gap-1 px-2 py-1 text-[11px] text-zinc-500 hover:text-red-600 hover:bg-red-50 rounded transition-colors flex-shrink-0"
+                        title="Sign out"
+                    >
+                        <LogOut size={11} /> Sign out
+                    </button>
+                </div>
             </div>
         </div>
     );

@@ -9,11 +9,8 @@ export default function Workspace({ roomId }: { roomId: string }) {
 
     useEffect(() => {
         const syncSidebarForViewport = () => {
-            if (window.innerWidth < 768) {
-                setSidebarOpen(false);
-            }
+            if (window.innerWidth < 768) setSidebarOpen(false);
         };
-
         syncSidebarForViewport();
         window.addEventListener('resize', syncSidebarForViewport);
         return () => window.removeEventListener('resize', syncSidebarForViewport);
@@ -27,12 +24,9 @@ export default function Workspace({ roomId }: { roomId: string }) {
 
     return (
         <div className="flex flex-col h-[100dvh] w-full overflow-hidden" data-cache-bust="true">
-            {/* Main Content Area */}
             <div className="flex-1 min-h-0 flex overflow-hidden">
-                {/* Editor Split Pane */}
                 <div className="flex-1 min-w-0 flex overflow-hidden relative">
                     <div className="flex-1 min-w-0 h-full overflow-hidden relative bg-zinc-100/50">
-                        {/* Floating Sidebar Toggle when closed */}
                         {!isSidebarOpen && (
                             <button
                                 onClick={() => setSidebarOpen(true)}
@@ -42,7 +36,6 @@ export default function Workspace({ roomId }: { roomId: string }) {
                                 <PanelLeft size={20} className="md:w-[18px] md:h-[18px]" />
                             </button>
                         )}
-                        {/* Sidebar is now internal to Canvas, controlled via prop */}
                         <Canvas roomId={roomId} isSidebarOpen={isSidebarOpen} />
                     </div>
                 </div>
@@ -50,4 +43,3 @@ export default function Workspace({ roomId }: { roomId: string }) {
         </div>
     );
 }
-

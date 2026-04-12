@@ -24,7 +24,7 @@ function AuthErrorContent() {
         <p className="text-muted-foreground">{message}</p>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <button
-            onClick={() => signIn("google", { callbackUrl: "/room/demo" })}
+            onClick={() => signIn("google", { callbackUrl: "/room/demo" }).catch(() => {})}
             className="px-6 py-3 bg-primary text-primary-foreground rounded-xl font-semibold shadow-lg hover:-translate-y-0.5 active:scale-95 transition-all"
           >
             Try Again

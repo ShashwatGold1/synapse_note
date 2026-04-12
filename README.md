@@ -38,3 +38,21 @@ Synapse Note combines the power of a structured notebook with an infinite creati
 - **Real-Time Device Sync**: Currently, the app works per-device. We will add a WebSocket server to enable live drawing between Teacher/Student devices.
 - **User Roles**: "Teacher Mode" (Broadcast) vs "Student Mode" (Read-Only/Private Layer).
 - **Export**: PDF export for finalized research papers.
+
+
+## Data Repository of Download_Backtest_Deploy
+
+This repository is designed to manage the Algo Data:  
+
+## Git Workflow
+
+Use the following steps to manage Data versioning:
+
+```bash
+ls
+cd ..
+cd your-project-folder
+git status
+git add .
+git commit -m "Architecture is finalized"
+git push origin master

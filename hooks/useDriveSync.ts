@@ -18,6 +18,7 @@ export function useDriveSync({ session, roomId, editor }: UseDriveSyncProps) {
             setTokenExpired(true);
             return null;
         }
+        if (typeof navigator !== 'undefined' && !navigator.onLine) return null;
         setIsSaving(true);
 
         try {
@@ -106,7 +107,11 @@ export function useDriveSync({ session, roomId, editor }: UseDriveSyncProps) {
             return newFileId;
 
         } catch (e: any) {
-            console.error("Auto-Save Error:", e);
+            if (e?.message === 'Failed to fetch') {
+                console.warn("Auto-Save: network unavailable, will retry on next save.");
+            } else {
+                console.error("Auto-Save Error:", e);
+            }
             return null;
         } finally {
             setIsSaving(false);
